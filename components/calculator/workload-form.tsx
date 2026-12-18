@@ -1,7 +1,9 @@
 "use client";
 
-import { useState } from "react";
-import { Layers } from "lucide-react";
+import { Layers, Trash2 } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import type { WorkloadDraft } from "@/types/workload";
 
 import {
   Card,
@@ -26,6 +28,8 @@ import {
 
 import { models } from "@/lib/data/models";
 
+// Supported AI providers
+
 const providers = [
   { value: "openai", label: "OpenAI" },
   { value: "anthropic", label: "Anthropic" },
@@ -35,8 +39,13 @@ const providers = [
   { value: "groq", label: "Groq" },
 ];
 
+// Supported task types
+
 const taskTypes = [
-  { value: "chat", label: "Chat" },
+  {
+    value: "chat",
+    label: "Chat",
+  },
   {
     value: "classification_extraction",
     label: "Classification / Extraction",
@@ -59,6 +68,8 @@ const taskTypes = [
   },
 ];
 
+// Quality requirements
+
 const qualityRequirements = [
   {
     value: "frontier",
@@ -74,47 +85,113 @@ const qualityRequirements = [
   },
 ];
 
-export default function WorkloadForm() {
-  const [provider, setProvider] = useState("");
-  const [model, setModel] = useState("");
+// Properties received from the parent component
 
-  const [requests, setRequests] = useState("");
-  const [inputTokens, setInputTokens] = useState("");
-  const [outputTokens, setOutputTokens] = useState("");
+interface WorkloadFormProps {
+  workload: WorkloadDraft;
+  index: number;
+  onChange: (
+    changes: Partial<Omit<WorkloadDraft, "id">>
+  ) => void;
+  onRemove: () => void;
+  canRemove: boolean;
+}
 
-  const [taskType, setTaskType] = useState("");
-  const [quality, setQuality] = useState("");
+export default function WorkloadForm({
+  workload,
+  index,
+  onChange,
+  onRemove,
+  canRemove,
+}: WorkloadFormProps) {
+  // Extract individual workload values
 
-  const [prefix, setPrefix] = useState(0);
-  const [batch, setBatch] = useState(0);
+  const {
+    provider,
+    model,
+    requestsPerMonth: requests,
+    inputTokens,
+    outputTokens,
+    taskType,
+    qualityRequirement: quality,
+    repeatedPrefixPercentage: prefix,
+    batchEligiblePercentage: batch,
+  } = workload;
+
+  // Filter models according to the selected provider
 
   const availableModels = models.filter(
     (item) => item.provider === provider
   );
 
+  // Functions to update workload values
+
+  const setModel = (value: string) =>
+    onChange({ model: value });
+
+  const setRequests = (value: string) =>
+    onChange({ requestsPerMonth: value });
+
+  const setInputTokens = (value: string) =>
+    onChange({ inputTokens: value });
+
+  const setOutputTokens = (value: string) =>
+    onChange({ outputTokens: value });
+
+  const setTaskType = (value: string) =>
+    onChange({ taskType: value });
+
+  const setQuality = (value: string) =>
+    onChange({ qualityRequirement: value });
+
+  const setPrefix = (value: number) =>
+    onChange({ repeatedPrefixPercentage: value });
+
+  const setBatch = (value: number) =>
+    onChange({ batchEligiblePercentage: value });
+
   return (
     <Card className="rounded-2xl border-border bg-card shadow-sm">
 
+      {/* Workload Header */}
+
       <CardHeader className="pb-2">
+        <div className="flex items-center justify-between">
 
-        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3">
 
-          <div className="rounded-xl bg-primary/10 p-3">
-            <Layers className="h-5 w-5 text-primary" />
+            <div className="rounded-xl bg-primary/10 p-3">
+              <Layers className="h-5 w-5 text-primary" />
+            </div>
+
+            <div>
+              <CardTitle className="text-lg">
+                Workload {index + 1}
+              </CardTitle>
+
+              <CardDescription className="mt-1">
+                Enter your current AI usage details.
+              </CardDescription>
+            </div>
+
           </div>
 
-          <div>
-            <CardTitle className="text-lg">
-              Workload 1
-            </CardTitle>
+          {/* Remove Workload Button */}
 
-            <CardDescription className="mt-1">
-              Enter your current AI usage details.
-            </CardDescription>
-          </div>
+          {canRemove && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={onRemove}
+              aria-label={`Remove workload ${index + 1}`}
+              className="text-muted-foreground hover:text-destructive"
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          )}
 
         </div>
-
       </CardHeader>
 
       <CardContent className="space-y-7">
@@ -123,20 +200,25 @@ export default function WorkloadForm() {
 
         <div className="grid gap-5 md:grid-cols-2">
 
+          {/* AI Provider */}
+
           <div className="space-y-2">
-            <Label htmlFor="provider">
+
+            <Label htmlFor={`provider-${workload.id}`}>
               AI Provider
             </Label>
 
             <Select
               value={provider}
-              onValueChange={(value) => {
-                setProvider(value);
-                setModel("");
-              }}
+              onValueChange={(value) =>
+                onChange({
+                  provider: value,
+                  model: "",
+                })
+              }
             >
               <SelectTrigger
-                id="provider"
+                id={`provider-${workload.id}`}
                 className="w-full"
               >
                 <SelectValue placeholder="Select provider" />
@@ -152,12 +234,15 @@ export default function WorkloadForm() {
                   </SelectItem>
                 ))}
               </SelectContent>
-
             </Select>
+
           </div>
 
+          {/* Current Model */}
+
           <div className="space-y-2">
-            <Label htmlFor="model">
+
+            <Label htmlFor={`model-${workload.id}`}>
               Current Model
             </Label>
 
@@ -167,7 +252,7 @@ export default function WorkloadForm() {
               disabled={!provider || availableModels.length === 0}
             >
               <SelectTrigger
-                id="model"
+                id={`model-${workload.id}`}
                 className="w-full"
               >
                 <SelectValue placeholder="Select model" />
@@ -183,7 +268,6 @@ export default function WorkloadForm() {
                   </SelectItem>
                 ))}
               </SelectContent>
-
             </Select>
 
             {provider && availableModels.length === 0 && (
@@ -191,6 +275,7 @@ export default function WorkloadForm() {
                 Models for this provider have not been added yet.
               </p>
             )}
+
           </div>
 
         </div>
@@ -205,13 +290,16 @@ export default function WorkloadForm() {
             Usage information
           </h3>
 
+          {/* Monthly Requests */}
+
           <div className="space-y-2">
-            <Label htmlFor="requests">
+
+            <Label htmlFor={`requests-${workload.id}`}>
               Requests per month
             </Label>
 
             <Input
-              id="requests"
+              id={`requests-${workload.id}`}
               type="number"
               min={1}
               step={1}
@@ -219,17 +307,21 @@ export default function WorkloadForm() {
               value={requests}
               onChange={(e) => setRequests(e.target.value)}
             />
+
           </div>
 
           <div className="grid gap-5 md:grid-cols-2">
 
+            {/* Input Tokens */}
+
             <div className="space-y-2">
-              <Label htmlFor="inputTokens">
+
+              <Label htmlFor={`inputTokens-${workload.id}`}>
                 Average input tokens
               </Label>
 
               <Input
-                id="inputTokens"
+                id={`inputTokens-${workload.id}`}
                 type="number"
                 min={1}
                 step={1}
@@ -243,15 +335,19 @@ export default function WorkloadForm() {
               <p className="text-xs text-muted-foreground">
                 Tokens sent per request.
               </p>
+
             </div>
 
+            {/* Output Tokens */}
+
             <div className="space-y-2">
-              <Label htmlFor="outputTokens">
+
+              <Label htmlFor={`outputTokens-${workload.id}`}>
                 Average output tokens
               </Label>
 
               <Input
-                id="outputTokens"
+                id={`outputTokens-${workload.id}`}
                 type="number"
                 min={1}
                 step={1}
@@ -265,6 +361,7 @@ export default function WorkloadForm() {
               <p className="text-xs text-muted-foreground">
                 Tokens generated per response.
               </p>
+
             </div>
 
           </div>
@@ -273,12 +370,15 @@ export default function WorkloadForm() {
 
         <Separator />
 
-        {/* Task and Quality */}
+        {/* Task and Quality Requirements */}
 
         <div className="grid gap-5 md:grid-cols-2">
 
+          {/* Task Type */}
+
           <div className="space-y-2">
-            <Label htmlFor="taskType">
+
+            <Label htmlFor={`taskType-${workload.id}`}>
               Task type
             </Label>
 
@@ -287,7 +387,7 @@ export default function WorkloadForm() {
               onValueChange={setTaskType}
             >
               <SelectTrigger
-                id="taskType"
+                id={`taskType-${workload.id}`}
                 className="w-full"
               >
                 <SelectValue placeholder="Select task type" />
@@ -303,12 +403,15 @@ export default function WorkloadForm() {
                   </SelectItem>
                 ))}
               </SelectContent>
-
             </Select>
+
           </div>
 
+          {/* Quality Requirement */}
+
           <div className="space-y-2">
-            <Label htmlFor="quality">
+
+            <Label htmlFor={`quality-${workload.id}`}>
               Quality requirement
             </Label>
 
@@ -317,7 +420,7 @@ export default function WorkloadForm() {
               onValueChange={setQuality}
             >
               <SelectTrigger
-                id="quality"
+                id={`quality-${workload.id}`}
                 className="w-full"
               >
                 <SelectValue placeholder="Select quality" />
@@ -333,8 +436,8 @@ export default function WorkloadForm() {
                   </SelectItem>
                 ))}
               </SelectContent>
-
             </Select>
+
           </div>
 
         </div>
@@ -349,18 +452,22 @@ export default function WorkloadForm() {
             Optimization settings
           </h3>
 
+          {/* Repeated Input Prefix */}
+
           <div className="space-y-4">
 
             <div className="flex items-center justify-between">
+
               <Label>Repeated input prefix</Label>
 
               <span className="rounded-md bg-primary/10 px-3 py-1 text-sm font-medium text-primary">
                 {prefix}%
               </span>
+
             </div>
 
             <Slider
-              aria-label="Repeated input prefix percentage"
+              aria-label={`Workload ${index + 1} repeated input prefix`}
               value={[prefix]}
               min={0}
               max={100}
@@ -375,18 +482,22 @@ export default function WorkloadForm() {
 
           </div>
 
+          {/* Batch Eligible Requests */}
+
           <div className="space-y-4">
 
             <div className="flex items-center justify-between">
+
               <Label>Batch eligible requests</Label>
 
               <span className="rounded-md bg-primary/10 px-3 py-1 text-sm font-medium text-primary">
                 {batch}%
               </span>
+
             </div>
 
             <Slider
-              aria-label="Batch eligible requests percentage"
+              aria-label={`Workload ${index + 1} batch eligibility`}
               value={[batch]}
               min={0}
               max={100}
@@ -404,7 +515,6 @@ export default function WorkloadForm() {
         </div>
 
       </CardContent>
-
     </Card>
   );
 }

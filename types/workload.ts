@@ -14,3 +14,19 @@ export type QualityRequirement = z.infer<
 >;
 
 export type Workload = z.infer<typeof workloadSchema>;
+
+
+
+
+export interface WorkloadDraft {
+  id: string;
+  provider: string;
+  model: string;
+  requestsPerMonth: string;
+  inputTokens: string;
+  outputTokens: string;
+  taskType: string;
+  qualityRequirement: string;
+  repeatedPrefixPercentage: number;
+  batchEligiblePercentage: number;
+}
